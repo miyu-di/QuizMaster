@@ -17,7 +17,14 @@ const userSchema = new mongoose.Schema(
     password: { type: String, required: true, select: false },
     avatarURL: { type: String, default: '' },
     favorites: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Quiz' }],
-    results: { type: [resultSchema], default: [] }
+    results: { type: [resultSchema], default: [] },
+    // Запит на зміну email, який очікує підтвердження. email змінюється лише після переходу за посиланням:
+    // у базі лежить тільки SHA-256 хеш токена (сам токен є лише в листі на старий email).
+    emailChange: {
+      newEmail: { type: String, lowercase: true, trim: true },
+      tokenHash: { type: String, index: { sparse: true } },
+      expiresAt: { type: Date }
+    }
   },
   { timestamps: true, versionKey: false }
 );
