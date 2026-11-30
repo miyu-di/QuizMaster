@@ -1,15 +1,20 @@
-const express = require('express');
-const authenticate = require('../middlewares/authenticate');
-const validateQuery = require('../middlewares/validateQuery');
-const validateBody = require('../middlewares/validateBody');
+const express = require("express");
+const authenticate = require("../middlewares/authenticate");
+const { uploadSingle } = require("../middlewares/upload");
 const {
   getCurrentUser,
+  updateProfile,
   getFavorites,
+  addFavorite,
+  removeFavorite,
+  uploadAvatar,
   getUserStats,
   requestEmailChange,
   confirmEmailChange,
   changePassword
-} = require('../controllers/usersController');
+} = require("../controllers/usersController");
+const validateQuery = require('../middlewares/validateQuery');
+const validateBody = require('../middlewares/validateBody');
 const { privateListSchema } = require('../validators/quizValidators');
 const {
   changeEmailSchema,
@@ -42,7 +47,158 @@ const router = express.Router();
  *           application/json:
  *             schema: { $ref: '#/components/schemas/Error' }
  */
-router.get('/current', authenticate, getCurrentUser);
+router.get("/current", authenticate, getCurrentUser);
+
+/**
+ * @swagger
+ * /api/users:
+ *   patch:
+ *     tags: [Users]
+ *     summary: Update the current user's profile (name, avatarURL)
+ *     security:
+ *       - cookieAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name: { type: string, minLength: 1, maxLength: 32 }
+ *               avatarURL: { type: string, format: uri }
+ *     responses:
+ *       200:
+ *         description: Updated public user data.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 user: { $ref: '#/components/schemas/PublicUser' }
+ *       400:
+ *         description: Validation error.
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *       401:
+ *         description: Cookie missing, invalid, expired, or user not found.
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ */
+router.patch("/", authenticate, updateProfile);
+
+/**
+ * @swagger
+ * /api/users/avatar:
+ *   post:
+ *     tags: [Users]
+ *     summary: Upload user avatar (jpg, png or webp, max 2 MB)
+ *     security:
+ *       - cookieAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               avatar: { type: string, format: binary }
+ *     responses:
+ *       200:
+ *         description: Updated user with new avatarURL
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 user: { $ref: '#/components/schemas/PublicUser' }
+ *       400:
+ *         description: Missing file, wrong type or too large
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ */
+router.post("/avatar", authenticate, uploadSingle("avatar"), uploadAvatar);
+
+/**
+ * @swagger
+ * /api/users/favorites/{quizId}:
+ *   post:
+ *     tags: [Users]
+ *     summary: Add a quiz to the current user's favorites
+ *     security:
+ *       - cookieAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: quizId
+ *         required: true
+ *         schema: { type: string }
+ *     responses:
+ *       200:
+ *         description: Updated list of favorite quiz ids (no duplicates).
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 favorites:
+ *                   type: array
+ *                   items: { type: string }
+ *       400:
+ *         description: Invalid quiz id.
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *       401:
+ *         description: Cookie missing, invalid, expired, or user not found.
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *       404:
+ *         description: Quiz not found.
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *   delete:
+ *     tags: [Users]
+ *     summary: Remove a quiz from the current user's favorites
+ *     security:
+ *       - cookieAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: quizId
+ *         required: true
+ *         schema: { type: string }
+ *     responses:
+ *       200:
+ *         description: Updated favorites list
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 favorites:
+ *                   type: array
+ *                   items: { type: string }
+ *       400:
+ *         description: Invalid quiz id
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ */
+router.post("/favorites/:quizId", authenticate, addFavorite);
+router.delete("/favorites/:quizId", authenticate, removeFavorite);
 
 /**
  * @swagger
@@ -68,7 +224,7 @@ router.get('/current', authenticate, getCurrentUser);
  *         schema: { type: integer, minimum: 4, maximum: 8, default: 8 }
  *     responses:
  *       200:
- *         description: One portion of favorite quizzes.
+ *         description: One portion of favorite quizzes
  *         content:
  *           application/json:
  *             schema:
@@ -81,12 +237,12 @@ router.get('/current', authenticate, getCurrentUser);
  *                 total: { type: integer, example: 3 }
  *                 hasMore: { type: boolean, example: false }
  *       400:
- *         description: Invalid query parameter (page below 1, limit outside 4-8).
+ *         description: Invalid query parameter
  *         content:
  *           application/json:
  *             schema: { $ref: '#/components/schemas/Error' }
  *       401:
- *         description: Not authenticated.
+ *         description: Not authenticated
  *         content:
  *           application/json:
  *             schema: { $ref: '#/components/schemas/Error' }

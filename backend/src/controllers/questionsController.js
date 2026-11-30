@@ -38,7 +38,6 @@ async function updateQuestion(req, res, next) {
   try {
     const question = await findOwnedQuestion(req.params.id, req.user._id);
 
-    // Joi перевіряє збіг лише коли є обидва поля; тут — проти збереженого стану.
     const nextAnswers = req.body.answers ?? question.answers;
     const nextValidAnswer = req.body.validAnswer ?? question.validAnswer;
     const matches = nextAnswers.some((item) => item && item.id === nextValidAnswer);
@@ -58,6 +57,32 @@ async function updateQuestion(req, res, next) {
   }
 }
 
+async function uploadQuestionImage(req, res, next) {
+  try {
+    if (!req.file) {
+      throw createError(400, "Image file is required");
+    }
+
+    const question = await findOwnedQuestion(req.params.id, req.user._id);
+
+    const { url, publicId } = await uploadImage(req.file.buffer, {
+      folder: "quizmaster/questions",
+      transformation: [
+        { width: 1200, crop: "limit" },
+        { quality: "auto", fetch_format: "auto" },
+      ],
+    });
+
+    question.image = url;
+    question.imagePublicId = publicId;
+    await question.save();
+
+    res.status(200).json({ image: url });
+  } catch (error) {
+    next(error);
+  }
+}
+
 async function deleteQuestion(req, res, next) {
   try {
     const question = await findOwnedQuestion(req.params.id, req.user._id);
@@ -70,4 +95,4 @@ async function deleteQuestion(req, res, next) {
   }
 }
 
-module.exports = { createQuestion, updateQuestion, deleteQuestion };
+module.exports = { findOwnedQuestion, createQuestion, updateQuestion, uploadQuestionImage, deleteQuestion };

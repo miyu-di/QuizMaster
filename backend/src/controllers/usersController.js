@@ -1,8 +1,11 @@
+const Joi = require("joi");
+const createError = require("http-errors");
+const { isValidObjectId } = require("mongoose");
+const User = require("../models/User");
+const Quiz = require("../models/Quiz");
+const toPublicUser = require("../helpers/publicUser");
+const { uploadImage } = require("../helpers/uploadImage");
 const bcrypt = require('bcryptjs');
-const createError = require('http-errors');
-const Quiz = require('../models/Quiz');
-const User = require('../models/User');
-const toPublicUser = require('../helpers/publicUser');
 const toFilteredQuiz = require('../helpers/publicFilteredQuiz');
 const { getSkip, hasMorePages } = require('../helpers/pagination');
 const { calculateUserStats } = require('../helpers/userStats');
@@ -15,12 +18,37 @@ const {
 } = require('../helpers/emailChange');
 const { sendEmailChangeConfirmation } = require('../services/mailer');
 
+
 function getCurrentUser(req, res) {
   res.status(200).json({ user: toPublicUser(req.user) });
 }
 
-// Обрані тести поточного користувача: від останнього доданого до першого.
-// Тести, яких уже немає, пропускаємо, щоб total збігався з тим, що можна отримати сторінками.
+const updateProfileSchema = Joi.object({
+  name: Joi.string().trim().min(1).max(32),
+  avatarURL: Joi.string().uri().allow("", null),
+}).min(1);
+
+async function updateProfile(req, res, next) {
+  try {
+    const { error, value } = updateProfileSchema.validate(req.body);
+    if (error) throw createError(400, error.message);
+
+    const user = await User.findByIdAndUpdate(req.user._id, value, {
+      new: true,
+    });
+
+    res.status(200).json({ user: toPublicUser(user) });
+  } catch (error) {
+    next(error);
+  }
+}
+
+const checkQuizId = async (quizId) => {
+  if (!isValidObjectId(quizId)) throw createError(400, "Invalid quiz id");
+  const exists = await Quiz.exists({ _id: quizId });
+  if (!exists) throw createError(404, "Quiz not found");
+};
+
 async function getFavorites(req, res, next) {
   try {
     const { page, limit } = req.validatedQuery;
@@ -36,7 +64,6 @@ async function getFavorites(req, res, next) {
     const skip = getSkip({ page, limit });
 
     res.status(200).json({
-      // Усі тут — в обраних, тож isFavorite завжди true.
       quizzes: existing.slice(skip, skip + limit).map((id) => toFilteredQuiz(quizById.get(id), true)),
       total,
       hasMore: hasMorePages({ page, limit, total })
@@ -46,13 +73,26 @@ async function getFavorites(req, res, next) {
   }
 }
 
-// Статистика поточного користувача для HomePage/UserStats: рахуємо з results у профілі.
+async function addFavorite(req, res, next) {
+  try {
+    const { quizId } = req.params;
+    if (!isValidObjectId(quizId)) throw createError(400, "Invalid quiz id");
+
+    const quizExists = await Quiz.exists({ _id: quizId });
+    if (!quizExists) throw createError(404, "Quiz not found");
+
+    const user = await User.findByIdAndUpdate(
+      req.user._id,
+      { $addToSet: { favorites: quizId } }, 
+      { new: true },
+    );
+
+    res.status(200).json({ favorites: user.favorites });
+
 function getUserStats(req, res) {
   res.status(200).json(calculateUserStats(req.user.results));
 }
 
-// Крок 1 зміни email: перевіряємо новий email і надсилаємо посилання на СТАРИЙ.
-// Сам email у профілі не змінюється, доки власник старої пошти не перейде за посиланням.
 async function requestEmailChange(req, res, next) {
   try {
     const { newEmail } = req.body;
@@ -67,10 +107,8 @@ async function requestEmailChange(req, res, next) {
     }
 
     const token = generateToken();
-    // Посилання будуємо до запису в базу: якщо не вдасться (немає API_BASE_URL), запиту на зміну не лишиться.
     const link = buildConfirmationLink(req, token);
 
-    // Новий запит замінює попередній, тож старе посилання перестає працювати.
     await User.updateOne(
       { _id: req.user._id },
       {
@@ -91,7 +129,6 @@ async function requestEmailChange(req, res, next) {
         expiresInMinutes: EMAIL_CHANGE_TTL_MINUTES
       });
     } catch (mailError) {
-      // Лист не пішов: прибираємо запит, щоб не лишати «висячий» токен, якого ніхто не отримав.
       await User.updateOne({ _id: req.user._id }, { $unset: { emailChange: 1 } });
       console.error('Failed to send the email change confirmation:', mailError.message);
       throw createError(502, 'Could not send the confirmation email. Please try again later');
@@ -103,8 +140,23 @@ async function requestEmailChange(req, res, next) {
   }
 }
 
-// Крок 2: перехід за посиланням з листа. Публічний, бо відкрити лист можуть і в іншому браузері без cookie;
-// захист — одноразовий випадковий токен із обмеженим строком дії.
+async function removeFavorite(req, res, next) {
+  try {
+    const { quizId } = req.params;
+    if (!isValidObjectId(quizId)) throw createError(400, "Invalid quiz id");
+
+    const user = await User.findByIdAndUpdate(
+      req.user._id,
+      { $pull: { favorites: quizId } },
+      { new: true },
+    );
+
+    res.status(200).json({ favorites: user.favorites });
+      } catch (error) {
+    next(error);
+  }
+}
+    
 async function confirmEmailChange(req, res, next) {
   try {
     const tokenHash = hashToken(req.validatedQuery.token);
@@ -117,14 +169,12 @@ async function confirmEmailChange(req, res, next) {
 
     const { newEmail } = pending;
 
-    // Поки лист лежав у пошті, цей email міг зайняти хтось інший.
     const taken = await User.exists({ email: newEmail, _id: { $ne: user._id } });
     if (taken) {
       await User.updateOne({ _id: user._id }, { $unset: { emailChange: 1 } });
       throw createError(409, 'An account with this email already exists');
     }
 
-    // Умова на tokenHash робить підтвердження одноразовим навіть при двох паралельних кліках.
     const result = await User.updateOne(
       { _id: user._id, 'emailChange.tokenHash': tokenHash },
       { $set: { email: newEmail }, $unset: { emailChange: 1 } }
@@ -139,14 +189,35 @@ async function confirmEmailChange(req, res, next) {
   }
 }
 
-// Зміна пароля авторизованого користувача: старий пароль перевіряємо через bcrypt.
-// Неправильний старий пароль — 400, а не 401: користувач авторизований, помилка у даних форми,
-// а 401 клієнти зазвичай трактують як «сесія закінчилась».
+
+async function uploadAvatar(req, res, next) {
+  try {
+    if (!req.file) throw createError(400, "Avatar file is required");
+
+    const { url } = await uploadImage(req.file.buffer, {
+      folder: "quizmaster/avatars",
+      transformation: [
+        { width: 200, height: 200, crop: "fill" },
+        { quality: "auto", fetch_format: "auto" },
+      ],
+    });
+
+    const user = await User.findByIdAndUpdate(
+      req.user._id,
+      { avatarURL: url },
+      { new: true },
+    );
+
+    res.status(200).json({ user: toPublicUser(user) });
+      } catch (error) {
+    next(error);
+  }
+}
+
 async function changePassword(req, res, next) {
   try {
     const { oldPassword, newPassword } = req.body;
 
-    // authenticate не підвантажує пароль (select: false), тож читаємо його окремо.
     const user = await User.findById(req.user._id).select('+password');
     if (!user) {
       throw createError(401, 'User for this token no longer exists');
@@ -170,7 +241,12 @@ async function changePassword(req, res, next) {
 
 module.exports = {
   getCurrentUser,
-  getFavorites,
+  updateProfile,
+  checkQuizId,
+  addFavorite,
+  getFavorites
+  removeFavorite,
+  uploadAvatar,
   getUserStats,
   requestEmailChange,
   confirmEmailChange,

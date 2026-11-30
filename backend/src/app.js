@@ -10,6 +10,7 @@ const swaggerSpec = require('./config/swagger');
 const apiRoutes = require('./routes');
 const notFound = require('./middlewares/notFound');
 const errorHandler = require('./middlewares/errorHandler');
+const reviewsRoutes = require("./routes/reviewsRoutes");
 
 const app = express();
 
@@ -25,6 +26,7 @@ app.use(cookieParser());
 app.get('/', (req, res) => res.status(200).json({ message: 'Quiz Platform API' }));
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 app.use('/api', apiRoutes);
+app.use("/api/reviews", reviewsRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

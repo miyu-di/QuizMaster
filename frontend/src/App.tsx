@@ -10,16 +10,23 @@ import { SettingsPage } from './pages/SettingsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import AuthPage from './pages/AuthPage/AuthPage';
 import PrivateRoute from './routes/PrivateRoute';
-import { useAppDispatch } from './redux/hooks';
+import { useAppDispatch, useAppSelector } from './redux/hooks';
 import { refreshUser } from './redux/auth/operations';
 import { QuizListPage } from './pages/QuizListPage'; 
+import RestrictedRoute from './routes/RestrictedRoute';
+import { selectIsRefreshing } from './redux/auth/selectors';
 
 function App() {
   const dispatch = useAppDispatch();
+  const isRefreshing = useAppSelector(selectIsRefreshing);
 
   useEffect(() => {
     dispatch(refreshUser());
   }, [dispatch]);
+
+  if (isRefreshing) {
+    return <p>Loading...</p>;
+  }
 
   return (
     <BrowserRouter>
@@ -27,9 +34,12 @@ function App() {
       <Routes>
         <Route element={<SharedLayout />}>
           <Route path="/" element={<HomePage />} />
-          <Route path="/auth/:authType" element={<AuthPage />} />
           <Route path="/adults" element={<QuizListPage ageGroup="adults" />} />
           <Route path="/children" element={<QuizListPage ageGroup="children" />} />
+
+          <Route element={<RestrictedRoute />}>
+            <Route path="/auth/:authType" element={<AuthPage />} />
+          </Route>
 
           <Route element={<PrivateRoute />}>
             <Route path="/discover" element={<DiscoverPage />} />
@@ -41,6 +51,7 @@ function App() {
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
+      <Toaster />
     </BrowserRouter>
   );
 }

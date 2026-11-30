@@ -2,7 +2,12 @@ const express = require('express');
 const authenticate = require('../middlewares/authenticate');
 const validateBody = require('../middlewares/validateBody');
 const validateObjectId = require('../middlewares/validateObjectId');
-const { updateQuestion, deleteQuestion } = require('../controllers/questionsController');
+const { uploadSingle } = require("../middlewares/upload");
+const {
+  updateQuestion,
+  deleteQuestion,
+  uploadQuestionImage,
+} = require("../controllers/questionsController");
 const { updateQuestionSchema } = require('../validators/questionValidators');
 
 const router = express.Router();
@@ -116,5 +121,59 @@ const router = express.Router();
  */
 router.patch('/:id', authenticate, validateObjectId('id'), validateBody(updateQuestionSchema), updateQuestion);
 router.delete('/:id', authenticate, validateObjectId('id'), deleteQuestion);
+
+/**
+ * @swagger
+ * /api/questions/{id}/image:
+ *   post:
+ *     tags: [Questions]
+ *     summary: Upload question image (jpg/png/webp, max 2 MB)
+ *     security:
+ *       - cookieAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               image: { type: string, format: binary }
+ *     responses:
+ *       200:
+ *         description: URL of the uploaded image.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 image: { type: string }
+ *       400:
+ *         description: Invalid id, missing file, wrong type or file is too large.
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *       401:
+ *         description: Not authenticated.
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *       403:
+ *         description: The quiz of this question belongs to another user.
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *       404:
+ *         description: Question not found.
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ */
+router.post('/:id/image', authenticate, validateObjectId('id'), uploadSingle('image'), uploadQuestionImage);
+
 
 module.exports = router;
