@@ -167,7 +167,7 @@ router.post("/avatar", authenticate, uploadSingle("avatar"), uploadAvatar);
  *         schema: { type: string }
  *     responses:
  *       200:
- *         description: Updated list of favorite quiz ids.
+ *         description: Updated favorites list
  *         content:
  *           application/json:
  *             schema:
@@ -177,12 +177,12 @@ router.post("/avatar", authenticate, uploadSingle("avatar"), uploadAvatar);
  *                   type: array
  *                   items: { type: string }
  *       400:
- *         description: Invalid quiz id.
+ *         description: Invalid quiz id
  *         content:
  *           application/json:
  *             schema: { $ref: '#/components/schemas/Error' }
  *       401:
- *         description: Cookie missing, invalid, expired, or user not found.
+ *         description: Unauthorized
  *         content:
  *           application/json:
  *             schema: { $ref: '#/components/schemas/Error' }
@@ -214,7 +214,7 @@ router.delete("/favorites/:quizId", authenticate, removeFavorite);
  *         schema: { type: integer, minimum: 4, maximum: 8, default: 8 }
  *     responses:
  *       200:
- *         description: One portion of favorite quizzes.
+ *         description: One portion of favorite quizzes
  *         content:
  *           application/json:
  *             schema:
@@ -227,12 +227,12 @@ router.delete("/favorites/:quizId", authenticate, removeFavorite);
  *                 total: { type: integer, example: 3 }
  *                 hasMore: { type: boolean, example: false }
  *       400:
- *         description: Invalid query parameter (page below 1, limit outside 4-8).
+ *         description: Invalid query parameter
  *         content:
  *           application/json:
  *             schema: { $ref: '#/components/schemas/Error' }
  *       401:
- *         description: Not authenticated.
+ *         description: Not authenticated
  *         content:
  *           application/json:
  *             schema: { $ref: '#/components/schemas/Error' }

@@ -9,14 +9,15 @@ const toFilteredQuiz = require('../helpers/publicFilteredQuiz');
 const { getSkip, hasMorePages } = require('../helpers/pagination');
 const { uploadImage } = require("../helpers/uploadImage");
 
-const updateProfileSchema = Joi.object({
-  name: Joi.string().trim().min(1).max(32),
-  avatarURL: Joi.string().uri().allow("", null),
-}).min(1);
 
 function getCurrentUser(req, res) {
   res.status(200).json({ user: toPublicUser(req.user) });
 }
+
+const updateProfileSchema = Joi.object({
+  name: Joi.string().trim().min(1).max(32),
+  avatarURL: Joi.string().uri().allow("", null),
+}).min(1);
 
 async function updateProfile(req, res, next) {
   try {
@@ -32,6 +33,12 @@ async function updateProfile(req, res, next) {
     next(error);
   }
 }
+
+const checkQuizId = async (quizId) => {
+  if (!isValidObjectId(quizId)) throw createError(400, "Invalid quiz id");
+  const exists = await Quiz.exists({ _id: quizId });
+  if (!exists) throw createError(404, "Quiz not found");
+};
 
 async function getFavorites(req, res, next) {
   try {
@@ -121,6 +128,7 @@ async function uploadAvatar(req, res, next) {
 module.exports = {
   getCurrentUser,
   updateProfile,
+  checkQuizId,
   addFavorite,
   removeFavorite,
   uploadAvatar,
