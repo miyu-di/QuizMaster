@@ -117,4 +117,30 @@ const router = express.Router();
 router.patch('/:id', authenticate, validateObjectId('id'), validateBody(updateQuestionSchema), updateQuestion);
 router.delete('/:id', authenticate, validateObjectId('id'), deleteQuestion);
 
+/**
+ * @swagger
+ * /api/questions/{id}/image:
+ *   post:
+ *     tags: [Questions]
+ *     summary: Upload question image (jpg/png/webp, max 2 MB)
+ *     security: [{ cookieAuth: [] }]
+ *     parameters:
+ *       - { in: path, name: id, required: true, schema: { type: string } }
+ *     requestBody:
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               image: { type: string, format: binary }
+ *     responses:
+ *       200: { description: Image URL }
+ *       400: { description: Missing file, wrong type or too large }
+ *       401: { description: Unauthorized }
+ *       403: { description: Not the owner of the quiz }
+ *       404: { description: Question not found }
+ */
+router.post("/:id/image", authenticate, uploadSingle("image"), uploadQuestionImage);
+
+
 module.exports = router;

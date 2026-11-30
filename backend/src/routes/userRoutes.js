@@ -83,7 +83,7 @@ router.patch("/", authenticate, updateProfile);
  * /api/users/avatar:
  *   post:
  *     tags: [Users]
- *     summary: Upload the current user's avatar (jpg, png or webp, max 2 MB)
+ *     summary: Upload user avatar (jpg, png or webp, max 2 MB)
  *     security:
  *       - cookieAuth: []
  *     requestBody:
@@ -96,7 +96,7 @@ router.patch("/", authenticate, updateProfile);
  *               avatar: { type: string, format: binary }
  *     responses:
  *       200:
- *         description: Updated public user data with the new avatarURL.
+ *         description: Updated user with new avatarURL
  *         content:
  *           application/json:
  *             schema:
@@ -104,12 +104,12 @@ router.patch("/", authenticate, updateProfile);
  *               properties:
  *                 user: { $ref: '#/components/schemas/PublicUser' }
  *       400:
- *         description: File is missing, has a wrong type or is too large.
+ *         description: Missing file, wrong type or too large
  *         content:
  *           application/json:
  *             schema: { $ref: '#/components/schemas/Error' }
  *       401:
- *         description: Cookie missing, invalid, expired, or user not found.
+ *         description: Unauthorized
  *         content:
  *           application/json:
  *             schema: { $ref: '#/components/schemas/Error' }

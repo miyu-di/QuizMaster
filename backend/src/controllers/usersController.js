@@ -7,6 +7,7 @@ const toPublicUser = require("../helpers/publicUser");
 const { uploadImage } = require("../helpers/uploadImage");
 const toFilteredQuiz = require('../helpers/publicFilteredQuiz');
 const { getSkip, hasMorePages } = require('../helpers/pagination');
+const { uploadImage } = require("../helpers/uploadImage");
 
 const updateProfileSchema = Joi.object({
   name: Joi.string().trim().min(1).max(32),
