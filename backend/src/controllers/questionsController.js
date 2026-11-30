@@ -57,17 +57,13 @@ async function updateQuestion(req, res, next) {
   }
 }
 
-async function uploadQuestionImage (req, res, next) {
+async function uploadQuestionImage(req, res, next) {
   try {
-    if (!req.file) throw createError(400, "Image file is required");
-
-    const question = await Question.findById(req.params.id);
-    if (!question) throw createError(404, "Question not found");
-
-    const quiz = await Quiz.findById(question.quiz);
-    if (!quiz || !quiz.owner.equals(req.user._id)) {
-      throw createError(403, "You can edit only your own quizzes");
+    if (!req.file) {
+      throw createError(400, "Image file is required");
     }
+
+    const question = await findOwnedQuestion(req.params.id, req.user._id);
 
     const { url, publicId } = await uploadImage(req.file.buffer, {
       folder: "quizmaster/questions",
@@ -81,7 +77,7 @@ async function uploadQuestionImage (req, res, next) {
     question.imagePublicId = publicId;
     await question.save();
 
-    res.json({ image: url });
+    res.status(200).json({ image: url });
   } catch (error) {
     next(error);
   }

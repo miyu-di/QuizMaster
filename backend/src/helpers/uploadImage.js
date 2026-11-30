@@ -1,7 +1,6 @@
 const { v2: cloudinary } = require("cloudinary");
 
 const uploadImage = (buffer, options = {}) => {
-  // Конфіг у функції, щоб змінні з .env вже були завантажені
   cloudinary.config({
     cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
     api_key: process.env.CLOUDINARY_API_KEY,

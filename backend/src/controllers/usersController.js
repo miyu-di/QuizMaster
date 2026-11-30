@@ -7,7 +7,6 @@ const toPublicUser = require("../helpers/publicUser");
 const { uploadImage } = require("../helpers/uploadImage");
 const toFilteredQuiz = require('../helpers/publicFilteredQuiz');
 const { getSkip, hasMorePages } = require('../helpers/pagination');
-const { uploadImage } = require("../helpers/uploadImage");
 
 
 function getCurrentUser(req, res) {
