@@ -6,7 +6,6 @@ import { HomePage } from './pages/HomePage';
 import { DiscoverPage } from './pages/DiscoverPage';
 import { FavoritePage } from './pages/FavoritePage';
 import { MyQuizzesPage } from './pages/MyQuizzesPage';
-import { SettingsPage } from './pages/SettingsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import AuthPage from './pages/AuthPage/AuthPage';
 import PrivateRoute from './routes/PrivateRoute';
@@ -15,6 +14,7 @@ import { refreshUser } from './redux/auth/operations';
 import { QuizListPage } from './pages/QuizListPage'; 
 import RestrictedRoute from './routes/RestrictedRoute';
 import { selectIsRefreshing } from './redux/auth/selectors';
+import SettingsPage from './pages/SettingsPage/SettingsPage';
 
 function App() {
   const dispatch = useAppDispatch();

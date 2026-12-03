@@ -1,0 +1,118 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  width: 100%;
+  max-width: 427px;
+  padding: 32px 24px;
+  border: 1px solid rgba(244, 244, 244, 0.3);
+  border-radius: 20px;
+}
+
+.avatarWrapper {
+  position: relative;
+  width: 74px;
+  height: 74px;
+}
+
+.avatar,
+.avatarPlaceholder {
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+}
+
+.avatar {
+  object-fit: cover;
+}
+
+.avatarPlaceholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--color-placeholder, #ddd);
+  color: #1a1a1a;
+  font-size: 32px;
+}
+
+.fileInput {
+  display: none;
+}
+
+.addPhotoButton {
+  position: absolute;
+  right: 0;
+  bottom: -4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background-color: var(--color-accent, #1f5cff);
+  color: #fff;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  max-width: 206px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.input {
+  width: 100%;
+  padding: 14px 18px;
+  border: 1px solid rgba(244, 244, 244, 0.3);
+border-radius: 30px;
+  background-color: transparent;
+  color: var(--color-text, inherit);
+  font: inherit;
+  font-size: 13px;
+}
+
+.input:disabled {
+  opacity: 0.7;
+}
+
+.inputError {
+  border-color: #d32f2f;
+}
+
+.error {
+  min-height: 1em;
+  padding-left: 14px;
+  font-size: 12px;
+  color: #d32f2f;
+}
+
+.saveButton {
+  width: 100%;
+  max-width: 206px;
+  padding: 12px 16px;
+  border: none;
+  border-radius: 999px;
+  background-color: var(--color-accent, #1f5cff);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.saveButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

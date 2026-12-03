@@ -1,5 +1,5 @@
 import { createSlice } from '@reduxjs/toolkit';
-import { login, logout, refreshUser, register } from './operations';
+import { login, logout, refreshUser, register, updateProfile } from './operations';
 import type { AuthState } from '../../types/auth';
 
 const DEFAULT_ERROR = 'Something went wrong';
@@ -61,6 +61,15 @@ const authSlice = createSlice({
         state.user = null;
         state.isLoggedIn = false;
         state.isRefreshing = false;
+      })
+      .addCase(updateProfile.pending, (state) => {
+        state.error = null;
+      })
+      .addCase(updateProfile.fulfilled, (state, { payload }) => {
+        state.user = payload;
+      })
+      .addCase(updateProfile.rejected, (state, { payload }) => {
+        state.error = payload ?? DEFAULT_ERROR;
       });
   },
 });

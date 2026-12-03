@@ -88,6 +88,10 @@ async function addFavorite(req, res, next) {
     );
 
     res.status(200).json({ favorites: user.favorites });
+      } catch (error) {
+    next(error);
+  }
+}
 
 function getUserStats(req, res) {
   res.status(200).json(calculateUserStats(req.user.results));
@@ -244,11 +248,11 @@ module.exports = {
   updateProfile,
   checkQuizId,
   addFavorite,
-  getFavorites
+  getFavorites,
   removeFavorite,
   uploadAvatar,
   getUserStats,
   requestEmailChange,
   confirmEmailChange,
   changePassword
-};
+}

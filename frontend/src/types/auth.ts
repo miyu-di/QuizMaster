@@ -16,6 +16,11 @@ export interface LoginPayload {
   password: string;
 }
 
+export interface UpdateProfilePayload {
+  name?: string;
+  avatarFile?: File;
+}
+
 export type AuthResponse = User | { user: User };
 
 export interface AuthState {
