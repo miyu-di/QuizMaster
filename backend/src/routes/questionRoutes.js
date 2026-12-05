@@ -7,6 +7,7 @@ const {
   updateQuestion,
   deleteQuestion,
   uploadQuestionImage,
+  deleteQuestionImage,
 } = require("../controllers/questionsController");
 const { updateQuestionSchema } = require('../validators/questionValidators');
 
@@ -172,8 +173,57 @@ router.delete('/:id', authenticate, validateObjectId('id'), deleteQuestion);
  *         content:
  *           application/json:
  *             schema: { $ref: '#/components/schemas/Error' }
+ *   delete:
+ *     tags: [Questions]
+ *     summary: Delete question image (quiz owner only)
+ *     description: |
+ *       Clears the image URL of the question and deletes the file from Cloudinary
+ *       using the stored `public_id`. If Cloudinary fails, the question is left unchanged.
+ *     security:
+ *       - cookieAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *     responses:
+ *       200:
+ *         description: Image deleted.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message: { type: string, example: Question image deleted successfully }
+ *                 question: { $ref: '#/components/schemas/Question' }
+ *       400:
+ *         description: Invalid id.
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *       401:
+ *         description: Not authenticated.
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *       403:
+ *         description: The quiz of this question belongs to another user.
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *       404:
+ *         description: Question not found or it has no image.
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *       502:
+ *         description: Cloudinary failed to delete the file.
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
  */
 router.post('/:id/image', authenticate, validateObjectId('id'), uploadSingle('image'), uploadQuestionImage);
+router.delete('/:id/image', authenticate, validateObjectId('id'), deleteQuestionImage);
 
 
 module.exports = router;

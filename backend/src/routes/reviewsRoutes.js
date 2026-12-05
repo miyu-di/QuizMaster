@@ -1,4 +1,6 @@
 const express = require("express");
+const validateQuery = require("../middlewares/validateQuery");
+const { listReviewsSchema } = require("../validators/reviewValidators");
 const {
   createReview,
   getReviews,
@@ -31,12 +33,44 @@ const router = express.Router();
  *       404: { description: Quiz not found }
  *   get:
  *     tags: [Reviews]
- *     summary: Get all reviews, newest first
+ *     summary: Get reviews, newest first (paginated)
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema: { type: integer, minimum: 1, default: 1 }
+ *       - in: query
+ *         name: limit
+ *         schema: { type: integer, minimum: 4, maximum: 8, default: 4 }
  *     responses:
- *       200: { description: List of reviews }
+ *       200:
+ *         description: A page of reviews with the total number of reviews.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 reviews:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       _id: { type: string }
+ *                       quiz: { type: string }
+ *                       name: { type: string }
+ *                       avatar: { type: string }
+ *                       rate: { type: number }
+ *                       comment: { type: string }
+ *                       createdAt: { type: string, format: date-time }
+ *                 total: { type: integer, description: Total number of reviews }
+ *                 hasMore: { type: boolean, description: Whether there are more reviews after this page }
+ *       400:
+ *         description: Invalid page or limit.
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
  */
 
 router.post("/", createReview);
-router.get("/", getReviews);
+router.get("/", validateQuery(listReviewsSchema), getReviews);
 
 module.exports = router;

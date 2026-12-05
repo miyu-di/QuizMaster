@@ -3,6 +3,7 @@ const Question = require('../models/Question');
 const Quiz = require('../models/Quiz');
 const toPublicQuestion = require('../helpers/publicQuestion');
 const findOwnedQuiz = require('../helpers/findOwnedQuiz');
+const { uploadImage, deleteImage } = require('../helpers/uploadImage');
 const { VALID_ANSWER_MESSAGE } = require('../validators/questionValidators');
 
 async function findOwnedQuestion(questionId, userId) {
@@ -83,6 +84,34 @@ async function uploadQuestionImage(req, res, next) {
   }
 }
 
+// Прибирає URL із запису й видаляє файл із Cloudinary. Лише власник тесту (findOwnedQuestion → 403).
+// Спершу видаляємо файл: якщо Cloudinary недоступний, запис не чіпаємо, і запит можна повторити.
+async function deleteQuestionImage(req, res, next) {
+  try {
+    const question = await findOwnedQuestion(req.params.id, req.user._id);
+
+    if (!question.image) {
+      throw createError(404, 'Question has no image');
+    }
+
+    if (question.imagePublicId) {
+      try {
+        await deleteImage(question.imagePublicId);
+      } catch (error) {
+        throw createError(502, 'Failed to delete the image from storage');
+      }
+    }
+
+    question.image = '';
+    question.imagePublicId = null;
+    await question.save();
+
+    res.status(200).json({ message: 'Question image deleted successfully', question: toPublicQuestion(question) });
+  } catch (error) {
+    next(error);
+  }
+}
+
 async function deleteQuestion(req, res, next) {
   try {
     const question = await findOwnedQuestion(req.params.id, req.user._id);
@@ -95,4 +124,4 @@ async function deleteQuestion(req, res, next) {
   }
 }
 
-module.exports = { findOwnedQuestion, createQuestion, updateQuestion, uploadQuestionImage, deleteQuestion };
+module.exports = { findOwnedQuestion, createQuestion, updateQuestion, uploadQuestionImage, deleteQuestionImage, deleteQuestion };

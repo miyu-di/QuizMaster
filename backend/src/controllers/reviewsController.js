@@ -3,6 +3,7 @@ const createError = require("http-errors");
 const Review = require("../models/Review");
 const Quiz = require("../models/Quiz");
 const { DEFAULT_AVATAR_URL } = require("../config/constants");
+const { getSkip, hasMorePages } = require("../helpers/pagination");
 
 const createReviewSchema = Joi.object({
   quizId: Joi.string().hex().length(24).required(),
@@ -70,8 +71,17 @@ const createReview = async (req, res, next) => {
 
 const getReviews = async (req, res, next) => {
   try {
-    const reviews = await Review.find().sort({ createdAt: -1 });
-    res.json(reviews);
+    const { page, limit } = req.validatedQuery;
+
+    const [reviews, total] = await Promise.all([
+      Review.find()
+        .sort({ createdAt: -1, _id: -1 })
+        .skip(getSkip({ page, limit }))
+        .limit(limit),
+      Review.countDocuments(),
+    ]);
+
+    res.json({ reviews, total, hasMore: hasMorePages({ page, limit, total }) });
   } catch (error) {
     next(error);
   }
