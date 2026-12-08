@@ -1,5 +1,5 @@
-import GobackBtn from '../../components/GobackBtn/GobackBtn';
 import PageTitle from '../../components/PageTitle/PageTitle';
+import GobackBtn from '../../components/GobackBtn/GobackBtn';
 import UserProfileForm from '../../components/UserProfileForm/UserProfileForm';
 import css from './SettingsPage.module.css';
 
