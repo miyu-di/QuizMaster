@@ -55,6 +55,10 @@ router.get("/current", authenticate, getCurrentUser);
  *   patch:
  *     tags: [Users]
  *     summary: Update the current user's profile (name, avatarURL)
+ *     description: |
+ *       At least one field is required. Other fields (for example `email` or `password`) are rejected
+ *       with 400: use `POST /api/users/email` and `PATCH /api/users/password` for them.
+ *       `avatarURL` may also be an empty string or null (clears the avatar).
  *     security:
  *       - cookieAuth: []
  *     requestBody:

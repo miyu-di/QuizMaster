@@ -173,11 +173,14 @@ router.get('/own', authenticate, validateQuery(privateListSchema), getOwnQuizzes
  * /api/quizzes/last-passed:
  *   get:
  *     tags: [Quizzes]
- *     summary: Quizzes the current user has passed, with the last result
+ *     summary: Quizzes the current user has passed, with the stored (best) result
  *     description: |
- *       Private. One item per quiz, even if the user passed it several times: `lastResult` is the
- *       most recent attempt. The most recently passed quizzes come first. Items have the fields of
- *       `GET /api/quizzes/filter` plus `lastResult`. Quizzes that no longer exist are skipped.
+ *       Private. One item per quiz, even if the user passed it several times. `lastResult` is the
+ *       result stored in the profile, i.e. the best one so far (see `POST /api/quizzes/{id}/stats`),
+ *       and its `date` is when that result was last improved. A repeated attempt that is not strictly
+ *       better does not change `lastResult` or the order. The quizzes with the most recent `lastResult.date`
+ *       come first. Items have the fields of `GET /api/quizzes/filter` plus `lastResult`.
+ *       Quizzes that no longer exist are skipped.
  *
  *       Pagination: `limit` 4-8 (default 8), `page` from 1. `total` is the number of passed quizzes,
  *       `hasMore` is `page * limit < total`. Nothing passed yet: `quizzes: []`, `total: 0`.
@@ -405,6 +408,9 @@ router.post('/', authenticate, validateBody(createQuizSchema), createQuiz);
  *   delete:
  *     tags: [Quizzes]
  *     summary: Delete a quiz and all its questions (owner only)
+ *     description: |
+ *       Also removes the quiz from the favorites and from the saved results of all users.
+ *       Reviews of the quiz and the question images stored in Cloudinary are not deleted.
  *     security:
  *       - cookieAuth: []
  *     parameters:
@@ -461,6 +467,9 @@ router.delete('/:id', authenticate, validateObjectId('id'), deleteQuiz);
  *       per quiz, created on the first attempt and updated afterwards only if the new share of
  *       correct answers (`correct / total`) is strictly better than the stored one.
  *       For a guest nothing is saved apart from the counter.
+ *
+ *       `total` and `correct` are taken from the request as is: the server does not compare `total`
+ *       with the real number of questions of the quiz.
  *     parameters:
  *       - in: path
  *         name: id
