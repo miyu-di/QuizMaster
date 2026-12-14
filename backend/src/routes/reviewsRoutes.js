@@ -14,6 +14,10 @@ const router = express.Router();
  *   post:
  *     tags: [Reviews]
  *     summary: Add a review and recalculate the quiz rating
+ *     description: |
+ *       Public; no cookie needed, the author is not linked to an account (`name` and `avatar` are
+ *       taken from the body). The quiz rating becomes the running average of all review rates.
+ *       Without `avatar` a default avatar URL is stored.
  *     requestBody:
  *       required: true
  *       content:
@@ -25,11 +29,11 @@ const router = express.Router();
  *               quizId: { type: string }
  *               name: { type: string, minLength: 1, maxLength: 32 }
  *               avatar: { type: string, format: uri }
- *               rate: { type: number, minimum: 0, maximum: 5 }
+ *               rate: { type: number, minimum: 1, maximum: 5, description: 'Values below 1 are rejected with 400 (model validation).' }
  *               comment: { type: string, minLength: 8, maxLength: 256 }
  *     responses:
  *       201: { description: Created review with new quiz rating and reviewsCount }
- *       400: { description: Validation error }
+ *       400: { description: Validation error (including rate outside 1-5 or an invalid quizId) }
  *       404: { description: Quiz not found }
  *   get:
  *     tags: [Reviews]

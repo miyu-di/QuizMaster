@@ -82,6 +82,7 @@ const router = express.Router();
  *   delete:
  *     tags: [Questions]
  *     summary: Delete a question (quiz owner only)
+ *     description: The question image, if any, is not removed from Cloudinary; use `DELETE /api/questions/{id}/image` first.
  *     security:
  *       - cookieAuth: []
  *     parameters:
