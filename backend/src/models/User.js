@@ -24,6 +24,11 @@ const userSchema = new mongoose.Schema(
       newEmail: { type: String, lowercase: true, trim: true },
       tokenHash: { type: String, index: { sparse: true } },
       expiresAt: { type: Date }
+    },
+    // Запит на відновлення паролю: так само зберігаємо лише SHA-256 хеш токена з листа.
+    passwordReset: {
+      tokenHash: { type: String, index: { sparse: true } },
+      expiresAt: { type: Date }
     }
   },
   { timestamps: true, versionKey: false }

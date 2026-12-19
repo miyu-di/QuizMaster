@@ -26,7 +26,8 @@ async function seedQuiz({ title, ageGroup, passCount = 0, index = 0, ...rest }) 
   await Quiz.updateOne(
     { _id: quiz._id },
     { $set: { createdAt: new Date(2026, 0, 1, 0, index) } },
-    { timestamps: false }
+    // createdAt в Mongoose 8 immutable: без overwriteImmutable $set мовчки ігнорується.
+    { timestamps: false, overwriteImmutable: true }
   );
   return quiz;
 }

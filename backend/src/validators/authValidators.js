@@ -11,4 +11,13 @@ const loginSchema = Joi.object({
   password: Joi.string().min(8).max(64).required()
 });
 
-module.exports = { registerSchema, loginSchema };
+const forgotPasswordSchema = Joi.object({
+  email: Joi.string().trim().email().lowercase().required()
+});
+
+const resetPasswordSchema = Joi.object({
+  token: Joi.string().trim().required(),
+  newPassword: Joi.string().min(8).max(64).required()
+});
+
+module.exports = { registerSchema, loginSchema, forgotPasswordSchema, resetPasswordSchema };

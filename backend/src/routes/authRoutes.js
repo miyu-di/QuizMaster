@@ -1,7 +1,12 @@
 const express = require('express');
-const { register, login, logout } = require('../controllers/authController');
+const { register, login, logout, forgotPassword, resetPassword } = require('../controllers/authController');
 const validateBody = require('../middlewares/validateBody');
-const { registerSchema, loginSchema } = require('../validators/authValidators');
+const {
+  registerSchema,
+  loginSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema
+} = require('../validators/authValidators');
 
 const router = express.Router();
 
@@ -108,5 +113,78 @@ router.post('/login', validateBody(loginSchema), login);
  *                 message: { type: string, example: Logged out successfully }
  */
 router.post('/logout', logout);
+
+/**
+ * @swagger
+ * /api/auth/forgot-password:
+ *   post:
+ *     tags: [Auth]
+ *     summary: Request a password reset email
+ *     description: |
+ *       Public. If an account with this email exists, a one-time link to the frontend page
+ *       `/auth/reset-password?token=...` is emailed to it (valid for 60 minutes; a new request
+ *       cancels the previous link). The response is the same whether the account exists or not,
+ *       so it cannot be used to find out who is registered.
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [email]
+ *             properties:
+ *               email: { type: string, format: email, example: alex@example.com }
+ *     responses:
+ *       200:
+ *         description: Request accepted.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message: { type: string, example: If an account with this email exists, a password reset link has been sent to it }
+ *       400:
+ *         description: Invalid email.
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ */
+router.post('/forgot-password', validateBody(forgotPasswordSchema), forgotPassword);
+
+/**
+ * @swagger
+ * /api/auth/reset-password:
+ *   post:
+ *     tags: [Auth]
+ *     summary: Set a new password with the token from the reset email
+ *     description: |
+ *       Public. The token from the link is single-use: after a successful reset it stops working.
+ *       The user is not signed in automatically and has to log in with the new password.
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [token, newPassword]
+ *             properties:
+ *               token: { type: string, description: Token from the `token` query parameter of the emailed link }
+ *               newPassword: { type: string, minLength: 8, maxLength: 64, example: new-safe-password }
+ *     responses:
+ *       200:
+ *         description: Password updated.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message: { type: string, example: Password has been reset successfully }
+ *       400:
+ *         description: Validation failed, or the token is invalid, already used or expired.
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ */
+router.post('/reset-password', validateBody(resetPasswordSchema), resetPassword);
 
 module.exports = router;

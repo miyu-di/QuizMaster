@@ -67,4 +67,26 @@ function sendEmailChangeConfirmation({ to, name, newEmail, link, expiresInMinute
   return sendMail({ to, subject: 'Confirm your email change', text, html });
 }
 
-module.exports = { sendEmailChangeConfirmation };
+// Лист на email акаунта із посиланням на сторінку введення нового паролю.
+function sendPasswordReset({ to, name, link, expiresInMinutes }) {
+  const text = [
+    `Hello, ${name}!`,
+    '',
+    'We received a request to reset the password of your QuizMaster account.',
+    `To set a new password, open this link (valid for ${expiresInMinutes} minutes):`,
+    link,
+    '',
+    'If you did not request this, ignore this email: your password will stay the same.'
+  ].join('\n');
+
+  const html = [
+    `<p>Hello, ${escapeHtml(name)}!</p>`,
+    '<p>We received a request to reset the password of your QuizMaster account.</p>',
+    `<p><a href="${escapeHtml(link)}">Set a new password</a> (the link is valid for ${expiresInMinutes} minutes).</p>`,
+    '<p>If you did not request this, ignore this email: your password will stay the same.</p>'
+  ].join('');
+
+  return sendMail({ to, subject: 'Reset your password', text, html });
+}
+
+module.exports = { sendEmailChangeConfirmation, sendPasswordReset };
